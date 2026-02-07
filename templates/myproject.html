@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snake Game Pro - 5 Levels</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body class="lvl-1">
+
+    <div class="status-panel">
+        <div id="status">Bari: <span style="color:#ff4757">Player 1 (Red)</span></div>
+        <div id="level-display">LEVEL: 1</div>
+    </div>
+
+    <div class="level-buttons">
+        <button onclick="changeLevel(1)">Level 1</button>
+        <button onclick="changeLevel(2)">Level 2</button>
+        <button onclick="changeLevel(3)">Level 3</button>
+        <button onclick="changeLevel(4)">Level 4</button>
+        <button onclick="changeLevel(5)">Level 5</button>
+    </div>
+
+    <div class="board-container">
+        <div class="board" id="board"></div>
+    </div>
+
+    <div class="dice-section">
+        <div id="dice-visual" class="dice">
+            <div class="dot center"></div>
+        </div>
+        <button onclick="roll()" id="roll-btn">ROLL DICE</button>
+        <p id="dice-info">Rolled: <span id="dice-val">-</span></p>
+    </div>
+
+    <script>
+        let currentLvl = 1;
+        let pos = [1, 1]; 
+        let turn = 0; 
+        let snakes = {13: 1, 31: 5, 99: 1}; 
+
+        async function changeLevel(lvl) {
+            const response = await fetch(`/get_level_data/${lvl}`);
+            const data = await response.json();
+            snakes = data.snakes;
+            currentLvl = lvl;
+            document.body.className = "lvl-" + lvl;
+            document.getElementById("level-display").innerText = "LEVEL: " + lvl;
+            pos = [1, 1];
+            turn = 0;
+            makeBoard();
+            updateUI();
+        }
+
+        function updateDiceVisual(val) {
+            const d = document.getElementById("dice-visual");
+            d.classList.add("shake-dice");
+            setTimeout(() => d.classList.remove("shake-dice"), 400);
+
+            let dots = "";
+            if (val === 1) dots = '<div class="dot center"></div>';
+            else if (val === 2) dots = '<div class="dot top-left"></div><div class="dot bottom-right"></div>';
+            else if (val === 3) dots = '<div class="dot top-left"></div><div class="dot center"></div><div class="dot bottom-right"></div>';
+            else if (val === 4) dots = '<div class="dot top-left"></div><div class="dot top-right"></div><div class="dot bottom-left"></div><div class="dot bottom-right"></div>';
+            else if (val === 5) dots = '<div class="dot top-left"></div><div class="dot top-right"></div><div class="dot center"></div><div class="dot bottom-left"></div><div class="dot bottom-right"></div>';
+            else if (val === 6) dots = '<div class="dot top-left"></div><div class="dot top-right"></div><div class="dot middle-left"></div><div class="dot middle-right"></div><div class="dot bottom-left"></div><div class="dot bottom-right"></div>';
+            d.innerHTML = dots;
+        }
+
+        function roll() {
+            let dice = Math.floor(Math.random() * 6) + 1;
+            updateDiceVisual(dice);
+            document.getElementById("dice-val").innerText = dice;
+
+            let pIdx = turn; 
+            pos[pIdx] += dice;
+
+            if(pos[pIdx] > 100) pos[pIdx] = 100;
+            placeTokens();
+
+            if(snakes[pos[pIdx]]) {
+                let head = pos[pIdx];
+                let tail = snakes[pos[pIdx]];
+                setTimeout(() => {
+                    alert(`Saanp 🐍 ne Player ${pIdx + 1} ko ${head} par kaata!`);
+                    pos[pIdx] = tail; 
+                    placeTokens();
+                }, 400);
+            }
+
+            if(pos[pIdx] === 100) {
+                setTimeout(() => {
+                    alert(`🎉 Player ${pIdx + 1} Jeet gaya!`);
+                    if(currentLvl < 5) changeLevel(currentLvl + 1);
+                    else changeLevel(1);
+                }, 600);
+            }
+
+            turn = (turn === 0) ? 1 : 0;
+            updateUI();
+        }
+
+        function makeBoard() {
+            let boardHTML = "";
+            for(let i = 100; i >= 1; i--) {
+                let isSnake = snakes[i] ? "snake-head" : "";
+                
+                let content = `<span class="num">${i}</span>`;
+                
+                // === YAHAN CHANGE KIYA HAI ===
+                // Agar snake hai to Keyboard wala Emoji 🐍 dikhao
+                if (snakes[i]) {
+                    content += `<span class="snake-emoji">🐍</span>`;
+                }
+                // ==============================
+
+                boardHTML += `<div class='cell ${isSnake}' id='c${i}'>${content}</div>`;
+            }
+            document.getElementById("board").innerHTML = boardHTML;
+            placeTokens();
+        }
+
+        function placeTokens() {
+            document.querySelectorAll(".p1, .p2").forEach(e => e.remove());
+            document.getElementById("c" + pos[0]).innerHTML += "<div class='p1'></div>";
+            document.getElementById("c" + pos[1]).innerHTML += "<div class='p2'></div>";
+        }
+
+        function updateUI() {
+            let name = (turn === 0) ? "Player 1 (Red)" : "Player 2 (Blue)";
+            let color = (turn === 0) ? "#ff4757" : "#2e86de";
+            document.getElementById("status").innerHTML = `Bari: <span style="color:${color}">${name}</span>`;
+        }
+
+        window.onload = makeBoard;
+    </script>
+</body>
+</html>
